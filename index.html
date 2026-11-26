@@ -105,7 +105,7 @@ function evs(){const sc={},cd={};M.forEach(m=>(R(m.id)?.ev||[]).forEach(x=>{cons
 
 function home(){
  const ns=Object.entries(S.news).sort((a,b)=>b[1].ts-a[1].ts);
- let h=`<div class="card"><b>📢 Thông báo</b>`+(ns.length?ns.map(([k,n])=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line)"><div style="flex:1"><span class="mut sm">${fd(new Date(n.ts))}</span><br>${e(n.t).replace(/\n/g,"<br>")}</div>${S.admin?`<button class="b x" data-a="delnews" data-k="${e(k)}">✕</button>`:""}</div>`).join(""):`<div class="mut sm">Chưa có thông báo.</div>`);
+ let h=finalBoard()+`<div class="card"><b>📢 Thông báo</b>`+(ns.length?ns.map(([k,n])=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line)"><div style="flex:1"><span class="mut sm">${fd(new Date(n.ts))}</span><br>${e(n.t).replace(/\n/g,"<br>")}</div>${S.admin?`<button class="b x" data-a="delnews" data-k="${e(k)}">✕</button>`:""}</div>`).join(""):`<div class="mut sm">Chưa có thông báo.</div>`);
  if(S.admin)h+=`<div class="ed"><textarea id="nt" rows="2" placeholder="Nội dung thông báo (admin)"></textarea><button class="b" data-a="addnews">Đăng thông báo</button></div>`;
  h+=`</div><h2>Bảng xếp hạng</h2><div class="sc"><table class="st"><tr><th>#</th><th class="l">Đội</th><th>Trận</th><th>T</th><th>H</th><th>B</th><th>BT</th><th>BB</th><th>HS</th><th>Đ</th></tr>`;
  table().forEach((x,k)=>h+=`<tr class="${k?"":"lead"}"><td>${k+1}</td><td class="l">${logo(x.i,20)} ${e(T[x.i])}</td><td>${x.p}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td><td>${x.gf}</td><td>${x.ga}</td><td>${x.gd>0?"+":""}${x.gd}</td><td><b>${x.pt}</b></td></tr>`);
@@ -139,6 +139,10 @@ function val(uid){const p=S.players[uid];let b=5,l=5;if(!p)return{b,l};
  });
  return{b:Math.max(0,b),l:Math.max(0,l)}}
 const vt=u=>{const v=val(u);return `${fv(v.b)}🍺 ${fv(v.l)}🥜`};
+function finalBoard(){if(!M.length||!M.every(ok))return "";const st=table();
+ const lab=["🏆 Vô địch","🥈 Nhì","🥉 Ba","💪 Cần cố gắng","💪 Cần cố gắng","🌱 Giải Triển vọng"];
+ const top=Object.entries(S.players).filter(([k,p])=>p.team!=null).map(([k,p])=>({k,p,v:val(k)})).sort((a,b)=>(b.v.b+b.v.l)-(a.v.b+a.v.l)||b.v.b-a.v.b).slice(0,3);
+ return `<div class="card" style="border:2px solid #d9a93a"><b>🏁 Tổng kết giải đấu</b><div class="sc"><table>${st.map((x,i)=>`<tr${i===0?' class="lead"':""}><td class="l" style="white-space:nowrap">${lab[i]}</td><td class="l" style="white-space:nowrap">${logo(x.i,20)} ${e(T[x.i])}</td><td>${x.pt} đ</td></tr>`).join("")}</table></div>`+(top.length?`<div style="margin-top:8px"><b class="sm">💰 Top 3 cầu thủ giá trị nhất</b></div><div class="sc"><table>${top.map((x,i)=>`<tr${i===0?' class="top"':""}><td>${["🥇","🥈","🥉"][i]}</td><td class="l"><a href="#p-${e(x.k)}" style="color:inherit;font-weight:600">${e(x.p.name)}</a></td><td class="l">${e(T[x.p.team])}</td><td>${fv(x.v.b)}🍺</td><td>${fv(x.v.l)}🥜</td></tr>`).join("")}</table></div>`:"")+`</div>`}
 function valBoard(){const all=Object.entries(S.players).filter(([k,p])=>p.team!=null).map(([k,p])=>({k,p,v:val(k)})).sort((a,b)=>(b.v.b+b.v.l)-(a.v.b+a.v.l)||b.v.b-a.v.b);
  const row=(x,i)=>`<tr${x.k===S.uid?' class="me"':""}><td>${i+1}</td><td class="l"><a href="#p-${e(x.k)}" style="color:inherit;font-weight:600">${e(x.p.name)}</a></td><td class="l">${e(T[x.p.team])}</td><td>${fv(x.v.b)}</td><td>${fv(x.v.l)}</td></tr>`;
  const mi=all.findIndex(x=>x.k===S.uid);
