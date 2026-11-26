@@ -1,5 +1,5 @@
 // Bot Zalo HO Synergy League - chạy mỗi sáng 8:00 (giờ VN) qua Vercel Cron
-const { T, standings } = require("../lib/core.js");
+const { T, standings, valueRanking } = require("../lib/core.js");
 const { weatherText, searchLocations, simplify } = require("../lib/weather.js");
 const weatherBlock = async () => { try { const w = await weatherText(E); return w ? "\n\n" + w : ""; } catch (x) { return ""; } };
 const E = process.env;
@@ -102,6 +102,20 @@ function dmRecap(day, mine, all) {
   return `🔮 KẾT QUẢ DỰ ĐOÁN CỦA BẠN\n${lines.join("\n")}\n\n🍺 Ví bia hiện có: ${wallet}🍺 (không tính vào giá trị chuyển nhượng)\n${link}`;
 }
 
+const f1 = n => n.toFixed(1).replace(".", ",");
+async function finalText(all, events) {
+  const st = standings(all, events);
+  const [profiles, att] = await Promise.all([sbGet("profiles"), sbGet("attendance")]);
+  const top = valueRanking(profiles, att, all, events).slice(0, 3);
+  const nm = i => `${T[st[i].i]} (${st[i].pt} điểm)`;
+  let s = "🏁 TỔNG KẾT GIẢI HO SYNERGY LEAGUE 2026\n";
+  s += `🏆 Vô địch: ${nm(0)}\n🥈 Nhì: ${nm(1)}\n🥉 Ba: ${nm(2)}\n`;
+  s += `💪 Cần cố gắng: ${nm(3)}, ${nm(4)}\n🌱 Giải Triển vọng: ${nm(5)}`;
+  if (top.length) s += "\n\n💰 Top 3 cầu thủ giá trị nhất:\n" + top.map((x, i) => `${i + 1}. ${x.p.name} (${T[x.p.team]}): ${f1(x.b)}🍺 ${f1(x.l)}🥜`).join("\n");
+  return s + "\n\n👏 Cảm ơn anh em đã cùng tạo nên một mùa giải thật vui! Hẹn gặp ở mùa sau.\n" + link;
+}
+const allDone = all => all.length > 0 && all.every(m => m.hg != null && m.ag != null);
+
 function recap(day, yest, all, events, preds = []) {
   const ids = new Set(day.map(m => m.id));
   let s = `📣 KẾT QUẢ NGÀY ${fd(yest)}\n` + day.map(m => `⚽ ${T[m.home]} ${m.hg} - ${m.ag} ${T[m.away]}`).join("\n");
@@ -151,6 +165,12 @@ module.exports = async (req, res) => {
     const yest = new Date(Date.parse(today + "T00:00:00Z") - 864e5).toISOString().slice(0, 10);
     const [all, events] = await Promise.all([sbGet("matches", "&order=round,id"), sbGet("events")]);
     EV = events;
+    if (q.mode === "final") { // tổng kết giải: ?mode=final (thêm &dry=1 để xem trước)
+      if (!allDone(all)) return res.status(200).json({ sent: 0, note: "Chưa nhập hết kết quả các trận" });
+      const text = await finalText(all, events);
+      if (q.dry) return res.status(200).json({ messages: [text] });
+      return res.status(200).json({ sent: 1, results: [await zalo("sendMessage", { chat_id: E.ZALO_CHAT_ID, text })] });
+    }
     if (q.mode === "friday" || q.mode === "regcheck") {
       const up = all.filter(m => m.hg == null && m.match_date >= today).sort((a, b) => a.match_date.localeCompare(b.match_date) || a.id.localeCompare(b.id));
       if (!up.length) return res.status(200).json({ today, sent: 0, note: "Không còn trận sắp tới" });
@@ -194,6 +214,7 @@ module.exports = async (req, res) => {
     }
     if (q.mode !== "remind" && ydone.length) {
       msgs.push(recap(ydone, yest, all, events, preds));
+      if (allDone(all)) msgs.push(await finalText(all, events)); // vòng cuối đã xong: gửi thêm tổng kết giải
       Object.values(byUser).forEach(u => { const t = dmRecap(ydone, u.list, all); if (t) dms.push({ chat_id: u.chat_id, text: t }); });
     }
     if (q.dry) return res.status(200).json({ today, messages: msgs, dms: dms.map(d => d.text) });
