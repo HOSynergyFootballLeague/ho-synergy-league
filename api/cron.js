@@ -110,7 +110,7 @@ async function finalText(all, events) {
   const nm = i => `${T[st[i].i]} (${st[i].pt} điểm)`;
   let s = "🏁 TỔNG KẾT GIẢI HO SYNERGY LEAGUE 2026\n";
   s += `🏆 Vô địch: ${nm(0)}\n🥈 Nhì: ${nm(1)}\n🥉 Ba: ${nm(2)}\n`;
-  s += `💪 Giải triển vọng: ${nm(3)}\n, 🫣 Hay nhưng chưa may: ${nm(4)}\n,🌱 Giải Búp măng: ${nm(5)}`;
+  s += `🌱 Triển vọng: ${nm(3)}\n🍀 May nhưng chưa hay: ${nm(4)}\n💫 Hay nhưng chưa may: ${nm(5)}`;
   if (top.length) s += "\n\n💰 Top 3 cầu thủ giá trị nhất:\n" + top.map((x, i) => `${i + 1}. ${x.p.name} (${T[x.p.team]}): ${f1(x.b)}🍺 ${f1(x.l)}🥜`).join("\n");
   return s + "\n\n👏 Cảm ơn anh em đã cùng tạo nên một mùa giải thật vui! Hẹn gặp ở mùa sau.\n" + link;
 }
