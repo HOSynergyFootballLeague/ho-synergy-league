@@ -140,7 +140,7 @@ function val(uid){const p=S.players[uid];let b=5,l=5;if(!p)return{b,l};
  return{b:Math.max(0,b),l:Math.max(0,l)}}
 const vt=u=>{const v=val(u);return `${fv(v.b)}🍺 ${fv(v.l)}🥜`};
 function finalBoard(){if(!M.length||!M.every(ok))return "";const st=table();
- const lab=["🏆 Vô địch","🥈 Nhì","🥉 Ba","💪 Cần cố gắng","💪 Cần cố gắng","🌱 Giải Triển vọng"];
+ const lab=["🏆 Vô địch","🥈 Nhì","🥉 Ba","🌱 Triển vọng","🍀 May nhưng chưa hay","💫 Hay nhưng chưa may"];
  const top=Object.entries(S.players).filter(([k,p])=>p.team!=null).map(([k,p])=>({k,p,v:val(k)})).sort((a,b)=>(b.v.b+b.v.l)-(a.v.b+a.v.l)||b.v.b-a.v.b).slice(0,3);
  return `<div class="card" style="border:2px solid #d9a93a"><b>🏁 Tổng kết giải đấu</b><div class="sc"><table>${st.map((x,i)=>`<tr${i===0?' class="lead"':""}><td class="l" style="white-space:nowrap">${lab[i]}</td><td class="l" style="white-space:nowrap">${logo(x.i,20)} ${e(T[x.i])}</td><td>${x.pt} đ</td></tr>`).join("")}</table></div>`+(top.length?`<div style="margin-top:8px"><b class="sm">💰 Top 3 cầu thủ giá trị nhất</b></div><div class="sc"><table>${top.map((x,i)=>`<tr${i===0?' class="top"':""}><td>${["🥇","🥈","🥉"][i]}</td><td class="l"><a href="#p-${e(x.k)}" style="color:inherit;font-weight:600">${e(x.p.name)}</a></td><td class="l">${e(T[x.p.team])}</td><td>${fv(x.v.b)}🍺</td><td>${fv(x.v.l)}🥜</td></tr>`).join("")}</table></div>`:"")+`</div>`}
 function valBoard(){const all=Object.entries(S.players).filter(([k,p])=>p.team!=null).map(([k,p])=>({k,p,v:val(k)})).sort((a,b)=>(b.v.b+b.v.l)-(a.v.b+a.v.l)||b.v.b-a.v.b);
