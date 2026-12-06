@@ -1,5 +1,5 @@
 // Bot Zalo HO Synergy League - chạy mỗi sáng 8:00 (giờ VN) qua Vercel Cron
-const { T, standings, valueRanking } = require("../lib/core.js");
+const { T, standings, valueRanking, loadTournament, award } = require("../lib/core.js");
 const { weatherText, searchLocations, simplify } = require("../lib/weather.js");
 const weatherBlock = async () => { try { const w = await weatherText(E); return w ? "\n\n" + w : ""; } catch (x) { return ""; } };
 const E = process.env;
@@ -30,8 +30,8 @@ const zalo = async (method, body) => {
   return r.json();
 };
 
-let EV = [];
-const rankText = ms => "🏆 Bảng xếp hạng:\n" + standings(ms, EV).map((x, k) =>
+let EV = [], TEAMIDS = [], TNAME = "HO Synergy League", AUTO1 = true;
+const rankText = ms => "🏆 Bảng xếp hạng:\n" + standings(ms, EV, TEAMIDS).map((x, k) =>
   `${k + 1}. ${T[x.i]}: ${x.pt} điểm (${x.p} trận, HS ${x.gd > 0 ? "+" : ""}${x.gd})`).join("\n");
 const link = "👉 Xem chi tiết: " + (E.SITE_URL || "");
 
@@ -104,13 +104,10 @@ function dmRecap(day, mine, all) {
 
 const f1 = n => n.toFixed(1).replace(".", ",");
 async function finalText(all, events) {
-  const st = standings(all, events);
+  const st = standings(all, events, TEAMIDS);
   const [profiles, att] = await Promise.all([sbGet("profiles"), sbGet("attendance")]);
-  const top = valueRanking(profiles, att, all, events).slice(0, 3);
-  const nm = i => `${T[st[i].i]} (${st[i].pt} điểm)`;
-  let s = "🏁 TỔNG KẾT GIẢI HO SYNERGY LEAGUE 2026\n";
-  s += `🏆 Vô địch: ${nm(0)}\n🥈 Nhì: ${nm(1)}\n🥉 Ba: ${nm(2)}\n`;
-  s += `🌱 Triển vọng: ${nm(3)}\n🍀 May nhưng chưa hay: ${nm(4)}\n💫 Hay nhưng chưa may: ${nm(5)}`;
+  const top = valueRanking(profiles, att, all, events, AUTO1).slice(0, 3);
+  let s = `🏁 TỔNG KẾT GIẢI ${String(TNAME).toUpperCase()}\n` + st.map((x, i) => `${award(i, st.length)}: ${T[x.i]} (${x.pt} điểm)`).join("\n");
   if (top.length) s += "\n\n💰 Top 3 cầu thủ giá trị nhất:\n" + top.map((x, i) => `${i + 1}. ${x.p.name} (${T[x.p.team]}): ${f1(x.b)}🍺 ${f1(x.l)}🥜`).join("\n");
   return s + "\n\n👏 Cảm ơn anh em đã cùng tạo nên một mùa giải thật vui! Hẹn gặp ở mùa sau.\n" + link;
 }
@@ -163,7 +160,10 @@ module.exports = async (req, res) => {
     if (q.mode === "delwebhook") return res.status(200).json(await zalo("deleteWebhook"));
     const today = q.date || new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
     const yest = new Date(Date.parse(today + "T00:00:00Z") - 864e5).toISOString().slice(0, 10);
-    const [all, events] = await Promise.all([sbGet("matches", "&order=round,id"), sbGet("events")]);
+    const tt = await loadTournament(E);   // giải đang diễn ra + đội + trận + sự kiện
+    const all = tt.matches, events = tt.events;
+    TEAMIDS = tt.teamIds; TNAME = tt.tournament ? tt.tournament.name : "HO Synergy League";
+    AUTO1 = tt.tournament ? !!tt.tournament.auto_round1 : true;
     EV = events;
     if (q.mode === "final") { // tổng kết giải: ?mode=final (thêm &dry=1 để xem trước)
       if (!allDone(all)) return res.status(200).json({ sent: 0, note: "Chưa nhập hết kết quả các trận" });
